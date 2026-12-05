@@ -19,6 +19,7 @@ export type Project = {
   status: ProjectStatus;
   startDate: string;
   client?: ClientInfo;
+  progress?: Progress;
 };
 
 export type ProjectInput = {
