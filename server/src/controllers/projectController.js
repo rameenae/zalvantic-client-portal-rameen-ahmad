@@ -3,6 +3,7 @@ const { z } = require('zod');
 const Project = require('../models/Project');
 const Client = require('../models/Client');
 const { scopeFor } = require('../services/scope');
+const { progressFor, EMPTY_PROGRESS } = require('../services/progress');
 
 const createSchema = z.object({
   clientId: z.string().min(1),
@@ -17,7 +18,13 @@ async function list(req, res) {
   const projects = await Project.find(scopeFor(req.user))
     .populate('client', 'name company')
     .sort({ createdAt: -1 });
-  res.json({ projects });
+  const progress = await progressFor(projects.map((p) => p._id));
+  res.json({
+    projects: projects.map((p) => ({
+      ...p.toJSON(),
+      progress: progress.get(p._id.toString()) || EMPTY_PROGRESS,
+    })),
+  });
 }
 
 async function getOne(req, res) {
@@ -28,7 +35,10 @@ async function getOne(req, res) {
     .populate('client', 'name company');
   // 404 (not 403) so we never reveal that another client's project exists
   if (!project) return res.status(404).json({ error: 'Project not found' });
-  res.json({ project });
+  const progress = await progressFor([project._id]);
+  res.json({
+    project: { ...project.toJSON(), progress: progress.get(project._id.toString()) || EMPTY_PROGRESS },
+  });
 }
 
 async function create(req, res) {
