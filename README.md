@@ -59,7 +59,7 @@ All data is synthetic demo data. No real client or personal data is used.
 |------|------|--------------|
 | 1 | Set up the project and sign in | [PR #1](https://github.com/rameenae/zalvantic-client-portal-rameen-ahmad/pull/1) |
 | 2 | Show projects | [PR #2](https://github.com/rameenae/zalvantic-client-portal-rameen-ahmad/pull/2) |
-| 3 | Show progress | [link] |
+| 3 | Show progress | [link] | [PR #3](https://github.com/rameenae/zalvantic-client-portal-rameen-ahmad/pull/3) |
 | 4 | Let people talk and share files | [link] |
 | 5 | Add the key business process | [link] |
 | 6 | Show what is owed | [link] |
