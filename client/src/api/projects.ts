@@ -1,3 +1,4 @@
+import type { Progress } from './milestones';
 import { apiFetch } from './client';
 
 export type ProjectStatus = 'planning' | 'active' | 'on_hold' | 'completed';

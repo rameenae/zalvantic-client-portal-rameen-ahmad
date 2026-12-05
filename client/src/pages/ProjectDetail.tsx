@@ -1,3 +1,4 @@
+import MilestoneSection from '../components/MilestoneSection';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
@@ -126,6 +127,7 @@ export default function ProjectDetail() {
           </>
         )}
       </div>
+          <MilestoneSection projectId={project._id} isAdmin={isAdmin} />
     </Layout>
   );
 }
