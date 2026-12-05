@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 export default function Layout({ title, children }: { title: string; children: ReactNode }) {
@@ -8,6 +9,10 @@ export default function Layout({ title, children }: { title: string; children: R
     <>
       <header className="header">
         <span className="brand">Zalvantic Client Portal</span>
+        <nav className="nav">
+          <Link to={user?.role === 'admin' ? '/admin' : '/client'}>Home</Link>
+          <Link to="/projects">Projects</Link>
+        </nav>
         <div className="header-right">
           <span className={`badge badge-${user?.role}`}>{user?.role}</span>
           <span className="muted">{user?.email}</span>

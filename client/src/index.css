@@ -63,3 +63,21 @@ h3 { margin: 0 0 6px; }
 .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .login-card { width: 100%; max-width: 380px; }
 .login-card .btn { width: 100%; }
+.nav { display: flex; gap: 16px; }
+.nav a { color: var(--text); text-decoration: none; font-weight: 500; }
+.nav a:hover { color: var(--primary); }
+
+.status { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; display: inline-block; margin-bottom: 8px; }
+.status-planning { background: #e0e7ff; color: #3730a3; }
+.status-active { background: #dcfce7; color: #166534; }
+.status-on_hold { background: #fef3c7; color: #92400e; }
+.status-completed { background: #e5e7eb; color: #374151; }
+
+.project-card { display: block; text-decoration: none; color: inherit; }
+.project-card:hover { border-color: var(--primary); }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 160px; }
+.back { display: inline-block; margin-bottom: 16px; color: var(--primary); text-decoration: none; }
+.btn-danger { background: var(--danger); }
+.btn-danger:hover { background: #b91c1c; }
+textarea.input { font-family: inherit; min-height: 80px; resize: vertical; }
