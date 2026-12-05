@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
 import StatusBadge from '../components/StatusBadge';
+import ProgressBar from '../components/ProgressBar';
 import { useAuth } from '../auth/AuthContext';
 import {
   createProject,
@@ -133,6 +134,7 @@ export default function ProjectsPage() {
               <h3>{p.name}</h3>
               {isAdmin && p.client && <p className="muted">{p.client.company}</p>}
               <p className="muted">Started {new Date(p.startDate).toLocaleDateString()}</p>
+              {p.progress && <ProgressBar {...p.progress} />}
             </Link>
           ))}
         </div>
