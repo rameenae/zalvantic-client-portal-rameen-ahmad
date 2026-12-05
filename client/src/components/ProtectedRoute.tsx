@@ -6,14 +6,14 @@ export default function ProtectedRoute({
   role,
   children,
 }: {
-  role: 'admin' | 'client';
+  role?: 'admin' | 'client';
   children: ReactNode;
 }) {
   const { user, loading } = useAuth();
 
   if (loading) return <p>Loading...</p>;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== role) {
+  if (role && user.role !== role) {
     return <Navigate to={user.role === 'admin' ? '/admin' : '/client'} replace />;
   }
   return <>{children}</>;

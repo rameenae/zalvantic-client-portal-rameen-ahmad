@@ -1,3 +1,5 @@
+import ProjectsPage from './pages/ProjectsPage';
+import ProjectDetail from './pages/ProjectDetail';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -27,6 +29,22 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+  path="/projects"
+  element={
+    <ProtectedRoute>
+      <ProjectsPage />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/projects/:id"
+  element={
+    <ProtectedRoute>
+      <ProjectDetail />
+    </ProtectedRoute>
+  }
+/>
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
