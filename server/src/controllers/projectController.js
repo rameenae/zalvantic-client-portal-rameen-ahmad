@@ -60,7 +60,7 @@ async function update(req, res) {
   const project = await Project.findOneAndUpdate(
     { _id: req.params.id, ...scopeFor(req.user) },
     parsed.data,
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!project) return res.status(404).json({ error: 'Project not found' });
   res.json({ project });

@@ -64,7 +64,7 @@ async function update(req, res) {
   const milestone = await Milestone.findOneAndUpdate(
     { _id: req.params.id, projectId: project._id },
     parsed.data,
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!milestone) return res.status(404).json({ error: 'Milestone not found' });
   res.json({ milestone, progress: await progressOf(project) });
