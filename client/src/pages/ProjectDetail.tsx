@@ -1,3 +1,5 @@
+import FilesSection from '../components/FilesSection';
+import CommentsSection from '../components/CommentsSection';
 import MilestoneSection from '../components/MilestoneSection';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -128,6 +130,9 @@ export default function ProjectDetail() {
         )}
       </div>
           <MilestoneSection projectId={project._id} isAdmin={isAdmin} />
+          <FilesSection projectId={project._id} />
+          <CommentsSection projectId={project._id} />
+          
     </Layout>
   );
 }
