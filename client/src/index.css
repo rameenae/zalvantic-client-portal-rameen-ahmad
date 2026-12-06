@@ -108,3 +108,5 @@ h2 { margin: 28px 0 8px; font-size: 20px; }
 .comment-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; font-size: 14px; }
 .comment-head .tag { margin-bottom: 0; }
 .comment p { margin: 0; white-space: pre-wrap; }
+.approval { flex-basis: 100%; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.approval .input { flex: 1; min-width: 200px; margin: 0; }

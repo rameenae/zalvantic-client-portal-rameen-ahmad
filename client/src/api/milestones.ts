@@ -7,6 +7,13 @@ export type MilestoneStatus =
   | 'approved'
   | 'changes_requested';
 
+export type MilestoneAction =
+  | 'start'
+  | 'request_approval'
+  | 'approve'
+  | 'request_changes'
+  | 'resume';
+
 export const MILESTONE_LABELS: Record<MilestoneStatus, string> = {
   planned: 'Planned',
   in_progress: 'In progress',
@@ -38,7 +45,7 @@ export const createMilestone = (projectId: string, body: { title: string; dueDat
 export const updateMilestone = (
   projectId: string,
   id: string,
-  body: { title?: string; dueDate?: string; status?: MilestoneStatus }
+  body: { title?: string; dueDate?: string }
 ) =>
   apiFetch<{ milestone: Milestone; progress: Progress }>(`/projects/${projectId}/milestones/${id}`, {
     method: 'PUT',
@@ -53,3 +60,15 @@ export const reorderMilestones = (projectId: string, ids: string[]) =>
     method: 'PUT',
     body: JSON.stringify({ ids }),
   });
+
+// The only way to change a milestone's status
+export const transitionMilestone = (
+  projectId: string,
+  id: string,
+  action: MilestoneAction,
+  comment?: string
+) =>
+  apiFetch<{ milestone: Milestone; progress: Progress }>(
+    `/projects/${projectId}/milestones/${id}/transition`,
+    { method: 'POST', body: JSON.stringify({ action, comment }) }
+  );

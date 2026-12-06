@@ -1,11 +1,13 @@
 import FilesSection from '../components/FilesSection';
 import CommentsSection from '../components/CommentsSection';
+import HistorySection from '../components/HistorySection';
 import MilestoneSection from '../components/MilestoneSection';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../auth/AuthContext';
+
 import {
   deleteProject,
   getProject,
@@ -23,6 +25,7 @@ export default function ProjectDetail() {
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [version, setVersion] = useState(0);
   const [draft, setDraft] = useState({
     name: '',
     description: '',
@@ -129,9 +132,14 @@ export default function ProjectDetail() {
           </>
         )}
       </div>
-          <MilestoneSection projectId={project._id} isAdmin={isAdmin} />
-          <FilesSection projectId={project._id} />
-          <CommentsSection projectId={project._id} />
+                <MilestoneSection
+        projectId={project._id}
+        isAdmin={isAdmin}
+        onChanged={() => setVersion((v) => v + 1)}
+      />
+      <FilesSection projectId={project._id} />
+      <CommentsSection projectId={project._id} refreshKey={version} />
+      <HistorySection projectId={project._id} refreshKey={version} />
           
     </Layout>
   );

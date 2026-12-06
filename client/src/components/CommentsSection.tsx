@@ -3,7 +3,13 @@ import { createComment, deleteComment, listComments, type Comment } from '../api
 import { listMilestones, type Milestone } from '../api/milestones';
 import { useAuth } from '../auth/AuthContext';
 
-export default function CommentsSection({ projectId }: { projectId: string }) {
+export default function CommentsSection({
+  projectId,
+  refreshKey,
+}: {
+  projectId: string;
+  refreshKey?: number;
+}) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const [comments, setComments] = useState<Comment[]>([]);
@@ -22,9 +28,9 @@ export default function CommentsSection({ projectId }: { projectId: string }) {
     }
   }, [projectId]);
 
-  useEffect(() => {
+    useEffect(() => {
     load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

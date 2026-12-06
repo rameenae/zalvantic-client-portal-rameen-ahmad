@@ -4,26 +4,37 @@ import {
   deleteMilestone,
   listMilestones,
   reorderMilestones,
-  updateMilestone,
+  transitionMilestone,
   MILESTONE_LABELS,
   type Milestone,
+  type MilestoneAction,
   type MilestoneStatus,
   type Progress,
 } from '../api/milestones';
 import ProgressBar from './ProgressBar';
 
+// The next step an admin can take, by current status
+const ADMIN_NEXT: Partial<Record<MilestoneStatus, { action: MilestoneAction; label: string }>> = {
+  planned: { action: 'start', label: 'Start work' },
+  in_progress: { action: 'request_approval', label: 'Request approval' },
+  changes_requested: { action: 'resume', label: 'Resume work' },
+};
+
 export default function MilestoneSection({
   projectId,
   isAdmin,
+  onChanged,
 }: {
   projectId: string;
   isAdmin: boolean;
+  onChanged?: () => void;
 }) {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [progress, setProgress] = useState<Progress>({ total: 0, approved: 0, percent: 0 });
   const [error, setError] = useState('');
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +55,7 @@ export default function MilestoneSection({
     try {
       await action();
       await load();
+      onChanged?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     }
@@ -58,8 +70,16 @@ export default function MilestoneSection({
     });
   }
 
-  function handleStatus(id: string, status: MilestoneStatus) {
-    run(() => updateMilestone(projectId, id, { status }));
+  function handleTransition(id: string, action: MilestoneAction) {
+    const note = (notes[id] || '').trim();
+    if (action === 'request_changes' && !note) {
+      setError('Please write a comment explaining the changes you need.');
+      return;
+    }
+    run(async () => {
+      await transitionMilestone(projectId, id, action, note || undefined);
+      setNotes((n) => ({ ...n, [id]: '' }));
+    });
   }
 
   function handleDelete(id: string) {
@@ -89,42 +109,61 @@ export default function MilestoneSection({
         <p className="muted">No milestones yet.</p>
       ) : (
         <ul className="milestone-list">
-          {milestones.map((m, index) => (
-            <li key={m._id} className="milestone">
-              <div className="milestone-info">
-                <strong>{m.title}</strong>
-                <span className="muted">Due {new Date(m.dueDate).toLocaleDateString()}</span>
-              </div>
-              <div className="milestone-actions">
-                {isAdmin ? (
-                  <>
-                    <select
-                      className="input"
-                      value={m.status}
-                      onChange={(e) => handleStatus(m._id, e.target.value as MilestoneStatus)}
-                    >
-                      {Object.entries(MILESTONE_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <button className="btn btn-outline btn-small" onClick={() => move(index, -1)}>
-                      Up
-                    </button>
-                    <button className="btn btn-outline btn-small" onClick={() => move(index, 1)}>
-                      Down
-                    </button>
-                    <button className="btn btn-danger btn-small" onClick={() => handleDelete(m._id)}>
-                      Delete
-                    </button>
-                  </>
-                ) : (
+          {milestones.map((m, index) => {
+            const next = ADMIN_NEXT[m.status];
+            return (
+              <li key={m._id} className="milestone">
+                <div className="milestone-info">
+                  <strong>{m.title}</strong>
+                  <span className="muted">Due {new Date(m.dueDate).toLocaleDateString()}</span>
+                </div>
+                <div className="milestone-actions">
                   <span className={`ms ms-${m.status}`}>{MILESTONE_LABELS[m.status]}</span>
+                  {isAdmin && next && (
+                    <button className="btn btn-small" onClick={() => handleTransition(m._id, next.action)}>
+                      {next.label}
+                    </button>
+                  )}
+                  {isAdmin && m.status === 'awaiting_approval' && (
+                    <span className="muted">Waiting for the client</span>
+                  )}
+                  {isAdmin && (
+                    <>
+                      <button className="btn btn-outline btn-small" onClick={() => move(index, -1)}>
+                        Up
+                      </button>
+                      <button className="btn btn-outline btn-small" onClick={() => move(index, 1)}>
+                        Down
+                      </button>
+                      <button className="btn btn-danger btn-small" onClick={() => handleDelete(m._id)}>
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {!isAdmin && m.status === 'awaiting_approval' && (
+                  <div className="approval">
+                    <input
+                      className="input"
+                      placeholder="Add a comment (required if you request changes)"
+                      value={notes[m._id] || ''}
+                      onChange={(e) => setNotes((n) => ({ ...n, [m._id]: e.target.value }))}
+                    />
+                    <button className="btn btn-small" onClick={() => handleTransition(m._id, 'approve')}>
+                      Approve
+                    </button>
+                    <button
+                      className="btn btn-outline btn-small"
+                      onClick={() => handleTransition(m._id, 'request_changes')}
+                    >
+                      Request changes
+                    </button>
+                  </div>
                 )}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
 
