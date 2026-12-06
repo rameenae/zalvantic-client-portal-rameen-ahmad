@@ -93,21 +93,22 @@ describe('milestones', () => {
     expect(res.status).toBe(401);
   });
 
-  test('progress updates when a milestone changes status', async () => {
+    test('progress updates when a milestone changes status', async () => {
     const before = await request(app).get(`/api/projects/${projectA._id}`).set(clientAuth);
     expect(before.body.project.progress).toEqual({ total: 2, approved: 0, percent: 0 });
 
-    const changed = await request(app)
-      .put(`/api/projects/${projectA._id}/milestones/${m1._id}`)
-      .set(adminAuth)
-      .send({ status: 'approved' });
-    expect(changed.status).toBe(200);
-    expect(changed.body.progress.percent).toBe(50);
+    // The legal path: start, request approval, then the client approves
+    const url = `/api/projects/${projectA._id}/milestones/${m1._id}/transition`;
+    await request(app).post(url).set(adminAuth).send({ action: 'start' });
+    await request(app).post(url).set(adminAuth).send({ action: 'request_approval' });
+    const approved = await request(app).post(url).set(clientAuth).send({ action: 'approve' });
+    expect(approved.status).toBe(200);
+    expect(approved.body.progress.percent).toBe(50);
 
     const after = await request(app).get(`/api/projects/${projectA._id}`).set(clientAuth);
     expect(after.body.project.progress).toEqual({ total: 2, approved: 1, percent: 50 });
   });
-
+  
   test('a project without milestones has 0% progress', async () => {
     const res = await request(app).get(`/api/projects/${projectB._id}`).set(adminAuth);
     expect(res.body.project.progress.total).toBe(1);

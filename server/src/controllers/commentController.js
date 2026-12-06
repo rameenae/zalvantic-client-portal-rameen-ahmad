@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { z } = require('zod');
 const Comment = require('../models/Comment');
 const Milestone = require('../models/Milestone');
+const { record } = require('../services/audit');
 
 const createSchema = z.object({
   text: z.string().trim().min(1).max(2000),
@@ -48,6 +49,15 @@ async function remove(req, res) {
   if (req.user.role !== 'admin' && comment.authorId.toString() !== req.user.id) {
     return res.status(403).json({ error: 'Forbidden' });
   }
+
+    await record({
+    projectId: req.project._id,
+    milestoneId: comment.milestoneId,
+    actor: req.user,
+    action: 'comment_deleted',
+    note: `Deleted a comment: "${comment.text.slice(0, 80)}"`,
+  });
+  
   await comment.deleteOne();
   res.status(204).end();
 }

@@ -2,18 +2,25 @@ const mongoose = require('mongoose');
 const { z } = require('zod');
 const Milestone = require('../models/Milestone');
 const Project = require('../models/Project');
+const Comment = require('../models/Comment');
 const { scopeFor } = require('../services/scope');
 const { progressFor, EMPTY_PROGRESS } = require('../services/progress');
+const { checkTransition } = require('../services/milestoneMachine');
+const { record } = require('../services/audit');
 
-const STATUSES = ['planned', 'in_progress', 'awaiting_approval', 'approved', 'changes_requested'];
-
+// Status is NOT here: it can only change through the transition action.
 const createSchema = z.object({
   title: z.string().min(1),
   dueDate: z.coerce.date(),
-  status: z.enum(STATUSES).optional(),
 });
 const updateSchema = createSchema.partial();
 const reorderSchema = z.object({ ids: z.array(z.string()).min(1) });
+const transitionSchema = z.object({
+  action: z.string().min(1),
+  comment: z.string().trim().max(2000).optional(),
+});
+
+const HTTP_FOR = { UNKNOWN_ACTION: 400, WRONG_ROLE: 403, ILLEGAL_STATE: 409 };
 
 // Milestones have no clientId, so access is checked through the project.
 // Returns the project, or sends a 404 and returns null.
@@ -108,4 +115,60 @@ async function reorder(req, res) {
   res.json({ milestones });
 }
 
-module.exports = { list, create, update, remove, reorder };
+// Body: { action, comment? }. The only way a milestone's status can change.
+async function transition(req, res) {
+  const project = await loadProject(req, res);
+  if (!project) return;
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ error: 'Milestone not found' });
+  }
+  const parsed = transitionSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
+  const { action, comment } = parsed.data;
+
+  const milestone = await Milestone.findOne({ _id: req.params.id, projectId: project._id });
+  if (!milestone) return res.status(404).json({ error: 'Milestone not found' });
+
+  const result = checkTransition(milestone.status, action, req.user.role);
+  if (!result.ok) {
+    return res.status(HTTP_FOR[result.code]).json({ error: result.message });
+  }
+  if (result.commentRequired && !comment) {
+    return res.status(400).json({ error: 'A comment is required when requesting changes' });
+  }
+
+  // Only moves if the milestone is STILL in the status we checked,
+  // so two people acting at the same moment cannot both succeed.
+  const updated = await Milestone.findOneAndUpdate(
+    { _id: milestone._id, status: milestone.status },
+    { status: result.to },
+    { returnDocument: 'after' }
+  );
+  if (!updated) {
+    return res.status(409).json({ error: 'This milestone was just changed by someone else. Reload and try again.' });
+  }
+
+  if (comment) {
+    await Comment.create({
+      projectId: project._id,
+      milestoneId: milestone._id,
+      authorId: req.user.id,
+      text: comment,
+    });
+  }
+
+  await record({
+    projectId: project._id,
+    milestoneId: milestone._id,
+    milestoneTitle: milestone.title,
+    actor: req.user,
+    action,
+    fromStatus: milestone.status,
+    toStatus: result.to,
+    comment: comment || '',
+  });
+
+  res.json({ milestone: updated, progress: await progressOf(project) });
+}
+
+module.exports = { list, create, update, remove, reorder, transition };

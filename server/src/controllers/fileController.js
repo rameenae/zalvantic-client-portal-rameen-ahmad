@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const File = require('../models/File');
 const Milestone = require('../models/Milestone');
 const { UPLOAD_DIR, matchesSignature } = require('../services/uploadConfig');
+const { record } = require('../services/audit');
 
 function safeName(name) {
   return path
@@ -90,6 +91,16 @@ async function remove(req, res) {
   if (req.user.role !== 'admin' && file.uploadedBy.toString() !== req.user.id) {
     return res.status(403).json({ error: 'Forbidden' });
   }
+
+
+    await record({
+    projectId: req.project._id,
+    milestoneId: file.milestoneId,
+    actor: req.user,
+    action: 'file_deleted',
+    note: `Deleted file: ${file.name}`,
+  });
+  
   await removeFromDisk(file.path);
   await file.deleteOne();
   res.status(204).end();
